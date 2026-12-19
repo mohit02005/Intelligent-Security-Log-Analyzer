@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel | Security Log Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">S</div>
+                <div>
+                    <h2>SENTINEL</h2>
+                    <span>SECURITY ANALYTICS</span>
+                </div>
+            </div>
+
+            <div class="nav-label">WORKSPACE</div>
+            <div class="nav-item active">▦ &nbsp; Overview</div>
+            <div class="nav-item">◈ &nbsp; Log Analysis</div>
+            <div class="nav-item">⚑ &nbsp; Threat Alerts</div>
+            <div class="nav-item">▤ &nbsp; Reports</div>
+
+            <div class="sidebar-bottom">
+                <span class="online-dot"></span>
+                LOCAL ANALYSIS ENGINE
+                <p>Version 1.0.0</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <div class="eyebrow">SECURITY OPERATIONS CENTER</div>
+                    <h1>Security Overview</h1>
+                    <p class="muted">Authentication log monitoring and threat analysis</p>
+                </div>
+                <div class="system-status">
+                    <span class="online-dot"></span>
+                    ENGINE READY
+                </div>
+            </header>
+
+            {% if error %}
+            <div class="error-banner">{{ error }}</div>
+            {% endif %}
+
+            <section class="source-bar">
+                <div>
+                    <span class="muted">ANALYZING SOURCE</span>
+                    <strong>{{ source_name }}</strong>
+                </div>
+                <a class="download-button" href="{{ url_for('download_report') }}">
+                    ↓ &nbsp; Download Report
+                </a>
+            </section>
+
+            <section class="stats-grid">
+                <article class="stat-card">
+                    <div class="stat-heading">TOTAL LOG EVENTS <span>▤</span></div>
+                    <div class="stat-value">{{ results.total_lines }}</div>
+                    <div class="stat-note">Entries analyzed</div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-heading">FAILED LOGINS <span>↘</span></div>
+                    <div class="stat-value warning">{{ total_failed }}</div>
+                    <div class="stat-note">Authentication failures</div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-heading">SUCCESSFUL LOGINS <span>✓</span></div>
+                    <div class="stat-value success">{{ total_success }}</div>
+                    <div class="stat-note">Accepted authentications</div>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-heading">SUSPICIOUS IPS <span>⚑</span></div>
+                    <div class="stat-value danger">{{ suspicious_rows|length }}</div>
+                    <div class="stat-note">Met alert threshold</div>
+                </article>
+            </section>
+
+            <section class="content-grid">
+                <article class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Authentication Activity</h2>
+                            <p class="muted">Login attempts grouped by source IP</p>
+                        </div>
+                        <span class="panel-tag">LOG ANALYSIS</span>
+                    </div>
+
+                    <div class="chart-legend">
+                        <span><i class="legend-dot failed"></i> Failed</span>
+                        <span><i class="legend-dot accepted"></i> Successful</span>
+                    </div>
+
+                    {% set all_ips = (results.failed_attempts.keys() | list
+                                      + results.successful_logins.keys() | list) | unique | list %}
+
+                    <div class="bar-chart">
+                        {% for ip in all_ips %}
+                            {% set failed = results.failed_attempts.get(ip, 0) %}
+                            {% set accepted = results.successful_logins.get(ip, 0) %}
+                            {% set maximum = [total_failed, total_success, 1] | max %}
+                            <div class="bar-row">
+                                <div class="bar-ip">{{ ip }}</div>
+                                <div class="bar-track">
+                                    <div class="bar failed"
+                                         style="width: {{ failed / maximum * 100 }}%">
+                                    </div>
+                                    <div class="bar accepted"
+                                         style="width: {{ accepted / maximum * 100 }}%">
+                                    </div>
+                                </div>
+                                <div class="bar-count">{{ failed + accepted }}</div>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">No authentication events found.</p>
+                        {% endfor %}
+                    </div>
+                </article>
+
+                <article class="panel upload-panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>Analyze Log File</h2>
+                            <p class="muted">Upload an authentication log</p>
+                        </div>
+                        <span class="upload-icon">↑</span>
+                    </div>
+
+                    <form action="{{ url_for('analyze_upload') }}"
+                          method="POST" enctype="multipart/form-data">
+
+                        <label class="file-drop" for="logfile">
+                            <span class="upload-symbol">⇧</span>
+                            <strong id="file-name">Choose a log file</strong>
+                            <small>Accepted formats: .log, .txt · Maximum 2 MB</small>
+                            <input type="file" id="logfile" name="logfile"
+                                   accept=".log,.txt" required>
+                        </label>
+
+                        <label class="field-label" for="threshold">
+                            FAILED LOGIN ALERT THRESHOLD
+                        </label>
+                        <input class="threshold-input" type="number"
+                               id="threshold" name="threshold"
+                               min="1" max="1000" value="{{ threshold }}" required>
+
+                        <button class="analyze-button" type="submit">
+                            Analyze Security Logs →
+                        </button>
+                    </form>
+                    <p class="upload-note">Files are processed locally by this application.</p>
+                </article>
+            </section>
+
+            <section class="panel alerts-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Suspicious IP Addresses</h2>
+                        <p class="muted">Sources that reached the failed-login threshold</p>
+                    </div>
+                    <span class="alert-count">{{ suspicious_rows|length }} ALERTS</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>SOURCE IP</th>
+                                <th>FAILED ATTEMPTS</th>
+                                <th>TARGETED USERNAMES</th>
+                                <th>ASSESSMENT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ip, count, users in suspicious_rows %}
+                            <tr>
+                                <td class="ip-cell">{{ ip }}</td>
+                                <td>{{ count }}</td>
+                                <td>{{ users }}</td>
+                                <td><span class="risk-badge">SUSPICIOUS</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    No suspicious IP addresses detected.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel events-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Authentication Summary</h2>
+                        <p class="muted">Activity grouped by source address</p>
+                    </div>
+                </div>
+
+                <div class="summary-grid">
+                    <div>
+                        <h3>Failed login sources</h3>
+                        {% for ip, count in failed_rows %}
+                        <div class="summary-row">
+                            <span>{{ ip }}</span>
+                            <strong class="warning">{{ count }}</strong>
+                        </div>
+                        {% else %}
+                        <p class="muted">No failed logins.</p>
+                        {% endfor %}
+                    </div>
+
+                    <div>
+                        <h3>Successful login sources</h3>
+                        {% for ip, count in success_rows %}
+                        <div class="summary-row">
+                            <span>{{ ip }}</span>
+                            <strong class="success">{{ count }}</strong>
+                        </div>
+                        {% else %}
+                        <p class="muted">No successful logins.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <footer>
+                SENTINEL SECURITY ANALYZER · RULE-BASED DETECTION · LOCAL DEMO
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById("logfile");
+        const fileName = document.getElementById("file-name");
+
+        fileInput.addEventListener("change", function () {
+            fileName.textContent = this.files.length
+                ? this.files[0].name
+                : "Choose a log file";
+        });
+    </script>
+</body>
+</html>

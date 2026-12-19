@@ -1,0 +1,9 @@
+Dec 19 09:01:03 Ruby sshd[2101]: Failed password for invalid user admin from 203.0.113.45 port 50122 ssh2
+Dec 19 09:01:15 Ruby sshd[2102]: Failed password for invalid user admin from 203.0.113.45 port 50123 ssh2
+Dec 19 09:01:29 Ruby sshd[2103]: Failed password for root from 203.0.113.45 port 50124 ssh2
+Dec 19 09:01:41 Ruby sshd[2104]: Failed password for rubyy from 203.0.113.45 port 50125 ssh2
+Dec 19 09:01:55 Ruby sshd[2105]: Failed password for rubyy from 203.0.113.45 port 50126 ssh2
+Dec 19 09:04:12 Ruby sshd[2110]: Accepted password for analyst from 198.51.100.24 port 50220 ssh2
+Dec 19 09:07:18 Ruby sshd[2115]: Failed password for invalid user guest from 192.0.2.77 port 50310 ssh2
+Dec 19 09:08:22 Ruby sshd[2116]: Failed password for invalid user guest from 192.0.2.77 port 50311 ssh2
+Dec 19 09:12:44 Ruby sshd[2120]: Accepted publickey for analyst from 198.51.100.24 port 50340 ssh2
